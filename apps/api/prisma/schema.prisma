@@ -1,0 +1,93 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(cuid())
+  name      String
+  email     String   @unique
+  password  String?
+  googleId  String?  @unique
+  resumes Resume[]
+  applications  JobApplication[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Resume {
+  id        String   @id @default(cuid())
+
+  fileName  String
+  filePath  String
+  parsedText String?  @db.Text
+
+  userId    String
+  user      User @relation(fields: [userId], references: [id])
+  analyses  AtsAnalysis[]
+  coverLetters  CoverLetter[]
+  interviewSets  InterviewQuestionSet[]
+  applications  JobApplication[]
+
+  createdAt DateTime @default(now())
+}
+
+model AtsAnalysis {
+  id             String   @id @default(cuid())
+  jobDescription String   @db.Text
+  score          Int
+  status         String
+  wordCount      Int
+  completeness   Json
+  feedbackItems  Json
+  proTip         String   @db.Text
+  resumeId       String
+  resume         Resume   @relation(fields: [resumeId], references: [id], onDelete: Cascade)
+  createdAt      DateTime @default(now())
+}
+
+model CoverLetter {
+  id              String   @id @default(cuid())
+  jobDescription  String   @db.Text
+  companyName     String
+  tone            String
+  skills          Json
+  content         String   @db.Text
+  strengthScore   Int
+  toneConfidence  Int
+  checklist       Json
+  contentBreakdown Json
+  resumeId        String
+  resume          Resume   @relation(fields: [resumeId], references: [id], onDelete: Cascade)
+  createdAt       DateTime @default(now())
+}
+model InterviewQuestionSet {
+  id             String   @id @default(cuid())
+  jobDescription String   @db.Text
+  difficulty     String
+  questions      String   @db.Text
+  resumeId       String
+  resume         Resume   @relation(fields: [resumeId], references: [id], onDelete: Cascade)
+  createdAt      DateTime @default(now())
+}
+
+
+model JobApplication {
+  id          String   @id @default(cuid())
+  company     String
+  role        String
+  status      String   @default("applied")
+  jobLink     String?
+  notes       String?  @db.Text
+  appliedAt   DateTime @default(now())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id])
+  resumeId    String?
+  resume      Resume?  @relation(fields: [resumeId], references: [id], onDelete: SetNull)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
